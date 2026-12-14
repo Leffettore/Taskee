@@ -33,9 +33,35 @@ class HiveTodoLocalDataSource implements TodoLocalDataSource {
       _todoBox.values.where((t) => t.deletedAt == null).toList();
 
   @override
+  List<TodoHiveModel> getAllWithDeleted() => _todoBox.values.toList();
+
+  Future<int> _nextId() async {
+    final id = (_lastIdBox.get(_latestIdName, defaultValue: 0) ?? 0) + 1;
+    await _lastIdBox.put(_latestIdName, id);
+    return id;
+  }
+
+  @override
+  Future<TodoHiveModel?> upsertFromSync(TodoHiveModel remote) async {
+    final local = _todoBox.values.where((t) => t.uid == remote.uid).firstOrNull;
+    if (local != null && !remote.updatedAt!.isAfter(local.updatedAt!)) return null;
+    if (local == null && remote.deletedAt != null) return null; // nothing to hide
+    final merged = TodoHiveModel(
+      id: local?.id ?? await _nextId(),
+      title: remote.title,
+      isCompleted: remote.isCompleted,
+      dueAt: remote.dueAt,
+      uid: remote.uid,
+      updatedAt: remote.updatedAt,
+      deletedAt: remote.deletedAt,
+    );
+    await _todoBox.put(merged.id, merged);
+    return merged;
+  }
+
+  @override
   Future<void> save(TodoHiveModel todo) async {
-    final latestId = _lastIdBox.get(_latestIdName, defaultValue: 0) ?? 0;
-    final newLatestId = latestId + 1;
+    final newLatestId = await _nextId();
     final entity = TodoHiveModel(
       id: newLatestId,
       title: todo.title,
@@ -45,7 +71,6 @@ class HiveTodoLocalDataSource implements TodoLocalDataSource {
       updatedAt: DateTime.now(),
     );
     await _todoBox.put(entity.id, entity);
-    await _lastIdBox.put(_latestIdName, newLatestId);
   }
 
   @override

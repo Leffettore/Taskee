@@ -1,4 +1,6 @@
 import 'package:get_it/get_it.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:taskee/features/sync/sync_repository.dart';
 
 import 'package:taskee/features/note/data/datasource/hive_note_local_datasource.dart';
 import 'package:taskee/features/note/data/datasource/note_local_datasource.dart';
@@ -29,6 +31,7 @@ final GetIt getIt = GetIt.instance;
 Future<void> configureDependencies({
   required HiveTodoLocalDataSource hiveTodoLocalDataSource,
   required HiveNoteLocalDatasource hiveNoteLocalDatasource,
+  required SharedPreferences prefs,
 }) async {
   // ── Notification ──────────────────────────────────────
   getIt.registerLazySingleton<NotificationService>(() => NotificationService());
@@ -64,6 +67,10 @@ Future<void> configureDependencies({
       scheduleTaskNotification: getIt(),
       cancelTaskNotification: getIt(),
     ),
+  );
+
+  getIt.registerLazySingleton<SyncRepository>(
+    () => SyncRepository(getIt(), getIt(), getIt(), prefs),
   );
 
   // ── Note ──────────────────────────────────────────────

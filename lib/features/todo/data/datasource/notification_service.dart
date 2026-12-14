@@ -80,6 +80,7 @@ class NotificationService {
   }
 
   Future<void> cancelNotification(int id) async {
+    if (Platform.isLinux) return; // nothing is ever scheduled there
     await _plugin.cancel(id: id);
   }
 

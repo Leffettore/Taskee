@@ -29,9 +29,34 @@ class HiveNoteLocalDatasource implements NoteLocalDatasource {
       _noteBox.values.where((n) => n.deletedAt == null).toList();
 
   @override
+  List<NoteHiveModel> getAllWithDeleted() => _noteBox.values.toList();
+
+  Future<int> _nextId() async {
+    final id = (_lastIdBox.get(_latestIdName, defaultValue: 0) ?? 0) + 1;
+    await _lastIdBox.put(_latestIdName, id);
+    return id;
+  }
+
+  @override
+  Future<NoteHiveModel?> upsertFromSync(NoteHiveModel remote) async {
+    final local = _noteBox.values.where((n) => n.uid == remote.uid).firstOrNull;
+    if (local != null && !remote.updatedAt!.isAfter(local.updatedAt!)) return null;
+    if (local == null && remote.deletedAt != null) return null; // nothing to hide
+    final merged = NoteHiveModel(
+      id: local?.id ?? await _nextId(),
+      note: remote.note,
+      createdAt: remote.createdAt,
+      uid: remote.uid,
+      updatedAt: remote.updatedAt,
+      deletedAt: remote.deletedAt,
+    );
+    await _noteBox.put(merged.id, merged);
+    return merged;
+  }
+
+  @override
   Future<void> save(NoteHiveModel note) async {
-    final latestId = _lastIdBox.get(_latestIdName, defaultValue: 0) ?? 0;
-    final newLatestId = latestId + 1;
+    final newLatestId = await _nextId();
     final entity = NoteHiveModel(
       id: newLatestId,
       note: note.note,
@@ -41,7 +66,6 @@ class HiveNoteLocalDatasource implements NoteLocalDatasource {
     );
 
     await _noteBox.put(entity.id, entity);
-    await _lastIdBox.put(_latestIdName, newLatestId);
   }
 
   @override
