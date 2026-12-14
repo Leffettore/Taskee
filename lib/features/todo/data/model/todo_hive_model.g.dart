@@ -21,13 +21,16 @@ class TodoHiveModelAdapter extends TypeAdapter<TodoHiveModel> {
       title: fields[1] as String,
       isCompleted: fields[2] as bool,
       dueAt: fields[3] as DateTime?,
+      uid: fields[4] as String?,
+      updatedAt: fields[5] as DateTime?,
+      deletedAt: fields[6] as DateTime?,
     );
   }
 
   @override
   void write(BinaryWriter writer, TodoHiveModel obj) {
     writer
-      ..writeByte(4)
+      ..writeByte(7)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -35,7 +38,13 @@ class TodoHiveModelAdapter extends TypeAdapter<TodoHiveModel> {
       ..writeByte(2)
       ..write(obj.isCompleted)
       ..writeByte(3)
-      ..write(obj.dueAt);
+      ..write(obj.dueAt)
+      ..writeByte(4)
+      ..write(obj.uid)
+      ..writeByte(5)
+      ..write(obj.updatedAt)
+      ..writeByte(6)
+      ..write(obj.deletedAt);
   }
 
   @override

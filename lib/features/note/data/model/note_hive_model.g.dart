@@ -20,19 +20,28 @@ class NoteHiveModelAdapter extends TypeAdapter<NoteHiveModel> {
       id: fields[0] as int,
       note: fields[1] as String,
       createdAt: fields[2] as DateTime,
+      uid: fields[3] as String?,
+      updatedAt: fields[4] as DateTime?,
+      deletedAt: fields[5] as DateTime?,
     );
   }
 
   @override
   void write(BinaryWriter writer, NoteHiveModel obj) {
     writer
-      ..writeByte(3)
+      ..writeByte(6)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
       ..write(obj.note)
       ..writeByte(2)
-      ..write(obj.createdAt);
+      ..write(obj.createdAt)
+      ..writeByte(3)
+      ..write(obj.uid)
+      ..writeByte(4)
+      ..write(obj.updatedAt)
+      ..writeByte(5)
+      ..write(obj.deletedAt);
   }
 
   @override

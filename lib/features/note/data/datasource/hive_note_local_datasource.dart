@@ -1,4 +1,5 @@
 import 'package:hive_flutter/hive_flutter.dart';
+import 'package:taskee/app/helper/uid.dart';
 import 'package:taskee/features/note/data/datasource/note_local_datasource.dart';
 import 'package:taskee/features/note/data/model/note_hive_model.dart';
 
@@ -11,14 +12,21 @@ class HiveNoteLocalDatasource implements NoteLocalDatasource {
   late final Box<int> _lastIdBox;
 
   Future<void> initialize() async {
-    Hive.registerAdapter(NoteHiveModelAdapter());
+    if (!Hive.isAdapterRegistered(2)) Hive.registerAdapter(NoteHiveModelAdapter());
 
     _noteBox = await Hive.openBox<NoteHiveModel>(_noteBoxName);
     _lastIdBox = await Hive.openBox<int>(_latestIdBoxName);
+
+    // Migration: give pre-sync records a uid and timestamp.
+    final now = DateTime.now();
+    for (final note in _noteBox.values.where((n) => n.uid == null).toList()) {
+      await _noteBox.put(note.id, note.stamped(uid: newUid(), updatedAt: now));
+    }
   }
 
   @override
-  List<NoteHiveModel> getAll() => _noteBox.values.toList();
+  List<NoteHiveModel> getAll() =>
+      _noteBox.values.where((n) => n.deletedAt == null).toList();
 
   @override
   Future<void> save(NoteHiveModel note) async {
@@ -28,6 +36,8 @@ class HiveNoteLocalDatasource implements NoteLocalDatasource {
       id: newLatestId,
       note: note.note,
       createdAt: note.createdAt,
+      uid: newUid(),
+      updatedAt: DateTime.now(),
     );
 
     await _noteBox.put(entity.id, entity);
@@ -35,7 +45,15 @@ class HiveNoteLocalDatasource implements NoteLocalDatasource {
   }
 
   @override
-  Future<void> update(int id, NoteHiveModel note) => _noteBox.put(id, note);
+  Future<void> update(int id, NoteHiveModel note) => _noteBox.put(
+        id,
+        note.stamped(uid: _noteBox.get(id)?.uid ?? newUid(), updatedAt: DateTime.now()),
+      );
+
   @override
-  Future<void> delete(int id) => _noteBox.delete(id);
+  Future<void> delete(int id) async {
+    final now = DateTime.now();
+    final note = _noteBox.get(id);
+    if (note != null) await _noteBox.put(id, note.stamped(deletedAt: now, updatedAt: now));
+  }
 }

@@ -1,3 +1,5 @@
+import 'dart:io' show Platform;
+
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest.dart' as tz;
@@ -26,6 +28,7 @@ class NotificationService {
     const settings = InitializationSettings(
       android: androidSettings,
       iOS: iosSettings,
+      linux: LinuxInitializationSettings(defaultActionName: 'Open'),
     );
 
     await _plugin.initialize(settings: settings);
@@ -44,6 +47,8 @@ class NotificationService {
     required String title,
     required DateTime dueAt,
   }) async {
+    // shortcut: Linux plugin has no scheduled notifications, revisit with an in-app timer
+    if (Platform.isLinux) return;
     // Don't schedule if time is in the past
     if (dueAt.isBefore(DateTime.now())) return;
 
