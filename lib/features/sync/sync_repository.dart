@@ -25,7 +25,8 @@ class SyncRepository {
   final SharedPreferences _prefs;
   bool _busy = false;
 
-  String? get url => _prefs.getString(syncUrlKey);
+  // Saved URL wins; otherwise the build-time default (--dart-define=SYNC_URL=http://host:8787).
+  String? get url => _prefs.getString(syncUrlKey) ?? const String.fromEnvironment('SYNC_URL');
 
   Future<void> setUrl(String url) async {
     await _prefs.setString(syncUrlKey, url.trim().replaceAll(RegExp(r'/+$'), ''));

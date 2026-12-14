@@ -75,8 +75,9 @@ class MyAppState extends State<MyApp> with WidgetsBindingObserver {
         todoBloc.add(TodoStartedEvent());
         noteBloc.add(NoteStartedEvent());
       }
-    } catch (_) {
+    } catch (e) {
       // Offline or server down is normal; the next tick retries.
+      debugPrint('sync failed: $e');
     }
   }
 
