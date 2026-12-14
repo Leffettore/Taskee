@@ -17,10 +17,12 @@ void main() {
     await notes.initialize();
     await todos.initialize();
 
+    final fired = expectLater(notes.changes, emits(anything)); // drives sync-after-save
     notes.save(NoteHiveModel(id: 0, note: 'n', createdAt: DateTime.now()));
     todos.save(const TodoHiveModel(id: 0, title: 't', isCompleted: false, dueAt: null));
 
     expect(notes.getAll(), hasLength(1));
     expect(todos.getAll(), hasLength(1));
+    await fired;
   });
 }

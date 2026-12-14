@@ -1,6 +1,8 @@
 import 'package:taskee/features/note/data/model/note_hive_model.dart';
 
 abstract class NoteLocalDatasource {
+  /// Fires after any write to the note box (local edits and synced changes alike).
+  Stream<void> get changes;
   List<NoteHiveModel> getAll();
   List<NoteHiveModel> getAllWithDeleted();
 

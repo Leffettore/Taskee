@@ -27,6 +27,9 @@ class HiveNoteLocalDatasource implements NoteLocalDatasource {
   }
 
   @override
+  Stream<void> get changes => _noteBox.watch();
+
+  @override
   List<NoteHiveModel> getAll() =>
       _noteBox.values.where((n) => n.deletedAt == null).toList();
 

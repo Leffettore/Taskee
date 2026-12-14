@@ -1,6 +1,8 @@
 import '../model/todo_hive_model.dart';
 
 abstract class TodoLocalDataSource {
+  /// Fires after any write to the todo box (local edits and synced changes alike).
+  Stream<void> get changes;
   List<TodoHiveModel> getAll();
   List<TodoHiveModel> getAllWithDeleted();
 

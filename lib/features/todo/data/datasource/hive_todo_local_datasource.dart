@@ -31,6 +31,9 @@ class HiveTodoLocalDataSource implements TodoLocalDataSource {
   }
 
   @override
+  Stream<void> get changes => _todoBox.watch();
+
+  @override
   List<TodoHiveModel> getAll() =>
       _todoBox.values.where((t) => t.deletedAt == null).toList();
 

@@ -9,7 +9,9 @@ import 'package:taskee/features/note/data/datasource/hive_note_local_datasource.
 import 'package:taskee/features/note/presentation/bloc/note_bloc.dart';
 import 'package:taskee/features/note/presentation/bloc/note_event.dart';
 import 'package:taskee/features/shared/cubit/tab_cubit.dart';
+import 'package:taskee/features/note/data/datasource/note_local_datasource.dart';
 import 'package:taskee/features/sync/sync_repository.dart';
+import 'package:taskee/features/todo/data/datasource/todo_local_datasource.dart';
 import 'package:taskee/features/todo/data/datasource/notification_service.dart';
 import 'package:taskee/features/todo/presentation/bloc/todo_bloc.dart';
 import 'package:taskee/app/routing/go_router.dart';
@@ -54,6 +56,8 @@ class MyAppState extends State<MyApp> with WidgetsBindingObserver {
   final TodoBloc todoBloc = getIt<TodoBloc>();
   final NoteBloc noteBloc = getIt<NoteBloc>();
   Timer? _syncTimer;
+  Timer? _debounce;
+  final List<StreamSubscription<void>> _subs = [];
 
   @override
   void initState() {
@@ -62,6 +66,13 @@ class MyAppState extends State<MyApp> with WidgetsBindingObserver {
     // shortcut: polling, not push; fine for one user, move to SSE if latency matters.
     _syncTimer = Timer.periodic(const Duration(seconds: 30), (_) => _sync());
     _sync();
+    // Sync shortly after any write; the delay batches quick successive edits.
+    for (final changes in [getIt<TodoLocalDataSource>().changes, getIt<NoteLocalDatasource>().changes]) {
+      _subs.add(changes.listen((_) {
+        _debounce?.cancel();
+        _debounce = Timer(const Duration(seconds: 2), _sync);
+      }));
+    }
   }
 
   @override
@@ -84,6 +95,10 @@ class MyAppState extends State<MyApp> with WidgetsBindingObserver {
   @override
   void dispose() {
     _syncTimer?.cancel();
+    _debounce?.cancel();
+    for (final s in _subs) {
+      s.cancel();
+    }
     WidgetsBinding.instance.removeObserver(this);
     Hive.close();
     super.dispose();
