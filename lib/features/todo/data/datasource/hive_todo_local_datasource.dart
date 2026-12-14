@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:hive_flutter/hive_flutter.dart';
 
 import '../../../../app/helper/uid.dart';
@@ -35,9 +37,11 @@ class HiveTodoLocalDataSource implements TodoLocalDataSource {
   @override
   List<TodoHiveModel> getAllWithDeleted() => _todoBox.values.toList();
 
-  Future<int> _nextId() async {
+  // Must stay synchronous: the blocs don't await save() and re-read the list
+  // right away, so the record has to hit the box before the first await.
+  int _nextId() {
     final id = (_lastIdBox.get(_latestIdName, defaultValue: 0) ?? 0) + 1;
-    await _lastIdBox.put(_latestIdName, id);
+    unawaited(_lastIdBox.put(_latestIdName, id)); // in-memory value updates immediately
     return id;
   }
 
@@ -47,7 +51,7 @@ class HiveTodoLocalDataSource implements TodoLocalDataSource {
     if (local != null && !remote.updatedAt!.isAfter(local.updatedAt!)) return null;
     if (local == null && remote.deletedAt != null) return null; // nothing to hide
     final merged = TodoHiveModel(
-      id: local?.id ?? await _nextId(),
+      id: local?.id ?? _nextId(),
       title: remote.title,
       isCompleted: remote.isCompleted,
       dueAt: remote.dueAt,
@@ -61,7 +65,7 @@ class HiveTodoLocalDataSource implements TodoLocalDataSource {
 
   @override
   Future<void> save(TodoHiveModel todo) async {
-    final newLatestId = await _nextId();
+    final newLatestId = _nextId();
     final entity = TodoHiveModel(
       id: newLatestId,
       title: todo.title,
